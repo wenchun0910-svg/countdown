@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>倒數計時器</title>
+    <!-- 引入 Tailwind CSS 以確保獨立運行時的樣式 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 隱藏捲軸，確保 iframe 內畫面乾淨 */
+        body {
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            background-color: transparent; /* 允許 iframe 背景透明 */
+        }
+        
+        /* 圓形進度條動畫過渡 */
+        #progress-ring {
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        /* 隱藏原生數字輸入框的上下箭頭，保留日期的輸入框 */
+        input[type="date"]::-webkit-inner-spin-button,
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            /* 可以選擇隱藏或保留日曆圖標，這裡保留以方便選擇 */
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center w-screen h-screen bg-transparent">
+
+    <!-- 主要容器：玻璃擬真風格 -->
+    <div class="relative flex flex-col items-center justify-center w-full h-full max-w-md p-4 bg-gray-900/80 backdrop-blur-md rounded-2xl shadow-2xl text-white border border-gray-700/50">
+        
+        <!-- 設定面板 (預設隱藏，除非沒有網址參數) -->
+        <div id="setup-panel" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/95 rounded-2xl z-20 p-6 transition-opacity duration-300">
+            <h2 class="text-xl font-bold mb-6 text-gray-200">設定活動日期</h2>
+            <div class="flex flex-col space-y-4 mb-8 w-full max-w-xs">
+                <div class="flex flex-col">
+                    <label for="input-date" class="text-sm text-gray-400 mb-2">目標日期 (年月日)</label>
+                    <input type="date" id="input-date" class="w-full px-4 py-3 text-lg font-bold bg-gray-800 rounded-xl border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors text-white">
+                </div>
+                <div class="flex flex-col">
+                    <label for="input-title" class="text-sm text-gray-400 mb-2">活動名稱 (選填)</label>
+                    <input type="text" id="input-title" placeholder="例如：校慶運動會" class="w-full px-4 py-3 text-lg font-bold bg-gray-800 rounded-xl border border-gray-600 focus:border-blue-500 focus:outline-none transition-colors text-white">
+                </div>
+            </div>
+            <button id="btn-start-setup" class="w-full max-w-xs py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-colors shadow-lg shadow-blue-900/50">
+                開始倒數
+            </button>
+        </div>
+
+        <!-- 倒數計時顯示區 -->
+        <div class="relative flex flex-col items-center justify-center w-full aspect-square max-h-[60vh] mt-4">
+            <!-- 裝飾用外環 -->
+            <svg class="absolute inset-0 w-full h-full drop-shadow-lg" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" stroke="currentColor" stroke-width="2" fill="transparent" class="text-gray-700/50" stroke-dasharray="4 4"/>
+            </svg>
+            
+            <!-- 時間文字 -->
+            <div class="flex flex-col items-center justify-center z-10 space-y-2">
+                <div id="event-title" class="text-lg sm:text-xl font-bold text-blue-400 tracking-wider text-center px-4 overflow-hidden text-ellipsis whitespace-nowrap max-w-full">
+                    倒數計時
+                </div>
+                
+                <div class="flex items-baseline space-x-2">
+                    <div id="days-display" class="text-6xl sm:text-7xl md:text-8xl font-mono font-bold tracking-tighter drop-shadow-md text-white">
+                        0
+                    </div>
+                    <span class="text-2xl sm:text-3xl font-bold text-gray-400">天</span>
+                </div>
+                
+                <div id="target-date-display" class="text-sm text-gray-500 mt-4 font-medium">
+                    <!-- 顯示目標日期，例如：2026年12月31日 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 右下角設定按鈕 (齒輪圖示) -->
+        <button id="btn-settings" class="absolute bottom-4 right-4 p-2 bg-gray-800/80 hover:bg-gray-700 text-gray-300 hover:text-white rounded-full backdrop-blur-sm border border-gray-600 transition-all duration-300 focus:outline-none z-10 shadow-lg group">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 group-hover:rotate-90 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+        </button>
+        
+        <!-- 提示訊息 (隱藏) -->
+        <div id="msg-box" class="absolute top-4 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg opacity-0 transition-opacity duration-300 pointer-events-none z-30 whitespace-nowrap">
+            <!-- 訊息內容 -->
+        </div>
+
+    </div>
+
+    <script>
+        // DOM 元素
+        const setupPanel = document.getElementById('setup-panel');
+        const btnStartSetup = document.getElementById('btn-start-setup');
+        const btnSettings = document.getElementById('btn-settings');
+        const inputDate = document.getElementById('input-date');
+        const inputTitle = document.getElementById('input-title');
+        
+        const daysDisplay = document.getElementById('days-display');
+        const eventTitle = document.getElementById('event-title');
+        const targetDateDisplay = document.getElementById('target-date-display');
+        const msgBox = document.getElementById('msg-box');
+        
+        // 狀態變數
+        let targetDateObj = null;
+        let eventName = "";
+        let updateInterval = null;
+
+        // 設定今天為輸入框的最小值
+        const todayStr = new Date().toISOString().split('T')[0];
+        inputDate.min = todayStr;
+        // 預設設定為明天
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        inputDate.value = tomorrow.toISOString().split('T')[0];
+
+        // 顯示通知訊息
+        function showMessage(text, type = 'success') {
+            msgBox.textContent = text;
+            msgBox.className = `absolute top-4 left-1/2 transform -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg transition-opacity duration-300 pointer-events-none z-30 whitespace-nowrap text-white ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+            msgBox.classList.remove('opacity-0');
+            setTimeout(() => msgBox.classList.add('opacity-0'), 3000);
+        }
+
+        // 計算並更新天數
+        function updateDaysRemaining() {
+            if (!targetDateObj) return;
+
+            const now = new Date();
+            // 為了只計算天數差異，我們將時間都重置為午夜，避免跨越時區或具體時間的干擾
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const target = new Date(targetDateObj.getFullYear(), targetDateObj.getMonth(), targetDateObj.getDate());
+            
+            // 計算毫秒差並轉換為天數
+            const diffTime = target.getTime() - today.getTime();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays <= 0) {
+                daysDisplay.textContent = "0";
+                eventTitle.textContent = eventName ? `${eventName} 就是今天！` : '活動就是今天！';
+                eventTitle.classList.remove('text-blue-400');
+                eventTitle.classList.add('text-green-400');
+                clearInterval(updateInterval);
+                return;
+            }
+
+            daysDisplay.textContent = diffDays;
+        }
+
+        // 啟動倒數
+        function startCountdown() {
+            if (!targetDateObj) return;
+            
+            // 更新 UI
+            setupPanel.classList.add('opacity-0', 'pointer-events-none');
+            
+            eventTitle.textContent = eventName || "倒數計時";
+            eventTitle.classList.remove('text-green-400');
+            eventTitle.classList.add('text-blue-400');
+            
+            // 格式化目標日期顯示 (例如：2026年12月31日)
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            targetDateDisplay.textContent = `目標日期：${targetDateObj.toLocaleDateString('zh-TW', options)}`;
+            
+            // 立即計算一次
+            updateDaysRemaining();
+            
+            // 每天（或是每小時，這裡設定每分鐘檢查一次以應對跨日）更新一次
+            clearInterval(updateInterval);
+            updateInterval = setInterval(updateDaysRemaining, 60000); // 每分鐘檢查一次跨日情況
+        }
+
+        // 開啟設定面板邏輯 (點擊右下角齒輪)
+        btnSettings.addEventListener('click', () => {
+            clearInterval(updateInterval);
+            targetDateObj = null;
+            eventName = "";
+            
+            setupPanel.classList.remove('opacity-0', 'pointer-events-none');
+            setupPanel.style.display = 'flex'; 
+            
+            daysDisplay.textContent = "0";
+            targetDateDisplay.textContent = "";
+        });
+
+        // 從設定面板啟動
+        btnStartSetup.addEventListener('click', () => {
+            const dateVal = inputDate.value;
+            const titleVal = inputTitle.value.trim();
+            
+            if (!dateVal) {
+                showMessage('請選擇一個目標日期', 'error');
+                return;
+            }
+
+            const selectedDate = new Date(dateVal);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            if (selectedDate < today) {
+                showMessage('目標日期不能早於今天', 'error');
+                return;
+            }
+            
+            targetDateObj = selectedDate;
+            eventName = titleVal;
+            
+            startCountdown();
+        });
+
+        // 解析 URL 參數 (針對 iframe 應用)
+        // 範例：?date=2026-10-31&title=萬聖節派對
+        function checkUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            let hasValidParams = false;
+
+            if (params.has('date')) {
+                const paramDateStr = params.get('date');
+                // 嘗試解析日期字串，格式預期為 YYYY-MM-DD
+                const parsedDate = new Date(paramDateStr);
+                
+                if (!isNaN(parsedDate.getTime())) {
+                    targetDateObj = parsedDate;
+                    if (params.has('title')) {
+                        eventName = decodeURIComponent(params.get('title'));
+                    }
+                    hasValidParams = true;
+                }
+            }
+
+            if (hasValidParams) {
+                // 如果是透過網址參數載入，我們預設不顯示設定面板，只顯示結果
+                setupPanel.classList.add('opacity-0', 'pointer-events-none');
+                setupPanel.style.display = 'none'; // 徹底移除干擾
+                // 也隱藏右下角的設定按鈕，因為是由 URL 決定的
+                btnSettings.style.display = 'none';
+                startCountdown();
+            }
+        }
+
+        // 初始化檢查 URL 參數
+        checkUrlParams();
+
+    </script>
+</body>
+</html>
