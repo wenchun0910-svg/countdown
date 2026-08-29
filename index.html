@@ -164,7 +164,7 @@
             
             // 格式化目標日期顯示 (例如：2026年12月31日)
             const options = { year: 'numeric', month: 'long', day: 'numeric' };
-            targetDateDisplay.textContent = `目標日期：${targetDateObj.toLocaleDateString('zh-TW', options)}`;
+            targetDateDisplay.textContent = `日期：${targetDateObj.toLocaleDateString('zh-TW', options)}`;
             
             // 立即計算一次
             updateDaysRemaining();
